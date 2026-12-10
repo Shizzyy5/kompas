@@ -1,0 +1,11 @@
+{
+  "name": "Компас — панель школы",
+  "short_name": "Компас",
+  "start_url": "/panel/",
+  "scope": "/panel/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#f3f7ff",
+  "theme_color": "#f3f7ff",
+  "lang": "ru"
+}

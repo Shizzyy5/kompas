@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Компас — онлайн-версия</title>
+<meta name="claude:search" content="Онлайн-версия программы «Компас» для школьной интерактивной панели. Можно переключаться между экраном панели для учеников и админкой школы или открыть их рядом: расписание, звонки, учителя, карта школы с маршрутами, объявления, меню столовой, экстренный режим. Светлый интерфейс в стиле стекла.">
+<link rel="stylesheet" href="fonts/onest.css">
+<style>
+/* VOICE: спокойная рабочая оболочка вокруг настоящей программы — не отвлекает от неё.
+   IDEA: рамка-стенд, на котором стоят экран панели и ноутбук завуча.
+   PICTURE: сама программа во весь экран; оболочка — тонкая полоса сверху.
+   COLOUR and TYPE: цвета Компаса — светлое стекло, тёмно-синий текст, синий акцент; шрифт Onest.
+   LAYOUT: полоса с переключателем видов; ниже — одно окно или два рядом. */
+:root{color-scheme:light;--ink:#10204a;--mute:#5a6889;--acc:#2f6bff;--line:rgba(16,32,74,.12);--bg:#eaf0fb}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 'Onest',system-ui,'Segoe UI',sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.bar{display:flex;align-items:center;gap:14px;padding:8px 14px;background:rgba(255,255,255,.85);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:9px;font-weight:600;font-size:16px;white-space:nowrap}
+.logo svg{width:26px;height:26px}
+.logo small{font-weight:400;color:var(--mute);font-size:13px}
+.seg{display:flex;background:rgba(16,32,74,.06);border-radius:12px;padding:3px}
+.seg button{font:inherit;border:0;background:none;color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:38px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(16,32,74,.15);font-weight:600}
+.seg button:focus-visible,.lnk:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sp{flex:1}
+.info{color:var(--mute);font-size:13px;white-space:nowrap}
+.info b{color:var(--ink);font-weight:600}
+.lnk{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:7px 11px;cursor:pointer;min-height:34px}
+main{flex:1;display:grid;gap:10px;padding:10px;min-height:0}
+main[data-v=panel]{grid-template-columns:1fr}
+main[data-v=admin]{grid-template-columns:1fr}
+main[data-v=both]{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+@media(max-width:1000px){main[data-v=both]{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+.win{position:relative;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 4px 20px rgba(16,32,74,.12);min-height:0}
+.win iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.win[hidden]{display:none}
+.win .cap{position:absolute;left:10px;top:8px;z-index:2;font-size:11px;color:var(--mute);background:rgba(255,255,255,.85);padding:2px 8px;border-radius:6px;pointer-events:none}
+main:not([data-v=both]) .cap{display:none}
+.load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:5;text-align:center;padding:20px}
+.load[hidden]{display:none}
+.load p{color:var(--mute);margin:8px 0 0}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid rgba(47,107,255,.2);border-top-color:var(--acc);margin:0 auto 14px;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.dlg{position:fixed;inset:0;background:rgba(16,32,74,.3);display:grid;place-items:center;z-index:6;padding:16px}
+.dlg[hidden]{display:none}
+.dlg div{background:#fff;border-radius:16px;padding:20px;max-width:420px;box-shadow:0 20px 50px rgba(16,32,74,.25)}
+.dlg p{margin:0 0 16px;line-height:1.5}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end}
+.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.note{font-size:12px;color:#b86a00}
+@media(max-width:700px){.info{display:none}.logo small{display:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#fff" stroke="#d6def0"/><path d="M16 4l4 12-4 12-4-12z" fill="#2f6bff"/><path d="M16 16l4 0-4 12z" fill="#10204a"/></svg>Компас <small>онлайн-версия для проверки</small></div>
+  <div class="seg" role="group" aria-label="Что показать">
+    <button data-v="panel" aria-pressed="true">Экран панели</button>
+    <button data-v="admin" aria-pressed="false">Админка</button>
+    <button data-v="both" aria-pressed="false">Рядом</button>
+  </div>
+  <span class="sp"></span>
+  <span class="info">Вход в админку: <b>admin</b> / <b>kompas2026demo</b></span>
+  <span class="note" id="note"></span>
+  <button class="lnk" id="reset">Начать заново</button>
+</header>
+<main id="main" data-v="panel">
+  <section class="win" id="wPanel"><span class="cap">Экран панели</span></section>
+  <section class="win" id="wAdmin" hidden><span class="cap">Админка</span></section>
+</main>
+<div class="load" id="load"><div><div class="spin"></div><b>Запускаем Компас…</b><p id="loadT">Загружается программа</p></div></div>
+<div class="dlg" id="dlg" hidden><div role="dialog" aria-modal="true" aria-labelledby="dlgT"><p id="dlgT">Вернуть пример школы и удалить всё, что вы изменили в этой онлайн-версии?</p><div class="row"><button class="lnk" id="dlgNo">Отмена</button><button class="lnk pri" id="dlgYes">Начать заново</button></div></div></div>
+
+<script src="server.js"></script>
+<script>
+{
+  const KEY = 'kompas-demo-v3';
+  const $ = (s) => document.querySelector(s);
+  const main = $('#main');
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  let store = null; try { store = window.localStorage; store.getItem(KEY); } catch { store = null; }
+  if (!store) $('#note').textContent = 'Изменения сохранятся до перезагрузки страницы';
+
+  // ---------- виды: панель, админка, рядом (#panel, #admin, #both) ----------
+  const VIEWS = ['panel', 'admin', 'both'];
+  function show(v) {
+    if (!VIEWS.includes(v)) v = 'panel';
+    main.dataset.v = v;
+    $('#wPanel').hidden = v === 'admin'; $('#wAdmin').hidden = v === 'panel';
+    document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  }
+  document.querySelector('.seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch { /* рамка не даёт менять адрес */ } });
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+
+  // ---------- «Начать заново» ----------
+  $('#reset').addEventListener('click', () => { $('#dlg').hidden = false; $('#dlgYes').focus(); });
+  $('#dlgNo').addEventListener('click', () => { $('#dlg').hidden = true; });
+  $('#dlg').addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#dlg').hidden = true; });
+  $('#dlgYes').addEventListener('click', () => { try { store && store.removeItem(KEY); } catch { /* нет хранилища */ } location.reload(); });
+
+  // ---------- сервер ----------
+  let srv = null;
+  const ready = (async () => {
+    $('#loadT').textContent = 'Готовим базу данных';
+    let saved = null;
+    try { saved = store && JSON.parse(store.getItem(KEY) || 'null'); } catch { saved = null; }
+    try {
+      srv = await KompasServer.start(saved ? { bytes: unb64(saved.db), saved: Object.fromEntries(Object.entries(saved.files || {}).map(([p, s]) => [p, unb64(s)])) } : {});
+    } catch (e) {
+      console.error(e); // сохранённые данные не подошли — начинаем с примера
+      try { store && store.removeItem(KEY); } catch { /* нет хранилища */ }
+      srv = await KompasServer.start({});
+    }
+    let t = null;
+    srv.onChange(() => {
+      const st = srv.state();
+      document.querySelectorAll('iframe').forEach((f) => f.contentWindow && f.contentWindow.postMessage({ kompas: 'state', state: st }, '*'));
+      clearTimeout(t); t = setTimeout(save, 600);
+    });
+    save();
+  })();
+  function save() {
+    if (!store || !srv) return;
+    try {
+      store.setItem(KEY, JSON.stringify({ db: b64(srv.exportDb()), files: Object.fromEntries(Object.entries(srv.files()).map(([p, u]) => [p, b64(u)])) }));
+      $('#note').textContent = '';
+    } catch { $('#note').textContent = 'Не хватает места в браузере — последние изменения сохранятся до перезагрузки'; }
+  }
+
+  // Запросы админки и панели: { kompas:'req', id, method, url, headers, body, have }
+  window.addEventListener('message', async (e) => {
+    const d = e.data; if (!d || d.kompas !== 'req' || !e.source) return;
+    await ready;
+    let r;
+    if (d.method === 'STATE') r = { state: srv.state() };
+    else {
+      const body = d.body instanceof Uint8Array ? Buffer.from(d.body) : d.body;
+      r = await srv.handle({ method: d.method, url: d.url, headers: d.headers, body });
+      if (r.body && typeof r.body === 'object' && Buffer.isBuffer(r.body)) r.body = new Uint8Array(r.body);
+      const floors = r.body && Array.isArray(r.body.floors) ? r.body.floors : [];
+      const plans = {};
+      for (const f of floors) if (f.plan && !(d.have || []).includes(f.plan)) { const b = srv.plan(f.plan); if (b) plans[f.plan] = b; }
+      r.plans = plans;
+    }
+    e.source.postMessage({ kompas: 'res', id: d.id, ...r }, '*');
+  });
+
+  ready.then(() => {
+    const frame = (box, src, title) => { const f = document.createElement('iframe'); f.src = src; f.title = title; $(box).appendChild(f); };
+    frame('#wPanel', 'panel/index.html?t=' + KompasServer.PANEL_TOKEN, 'Экран панели');
+    frame('#wAdmin', 'admin/index.html', 'Админка');
+    $('#load').hidden = true;
+  }).catch((e) => { console.error(e); $('#loadT').textContent = 'Не удалось запустить: ' + e.message; });
+}
+</script>
+</body>
+</html>

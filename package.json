@@ -1,0 +1,27 @@
+{
+  "name": "kompas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Компас — ПО для интерактивной панели в школе: сервер, админ-панель, приложение панели",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@fastify/static": "^11.0.0",
+    "exceljs": "^4.4.0",
+    "fastify": "^5.2.1"
+  },
+  "overrides": {
+    "unzipper": "^0.12.3",
+    "uuid": "^11.1.0",
+    "archiver": "^7.0.1",
+    "glob": "^14.0.9",
+    "minimatch": "^11.0.12"
+  }
+}
